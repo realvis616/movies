@@ -277,6 +277,40 @@ a.ott:hover { background: var(--surface-3); }
 .sgrid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1240px) { .sgrid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .sgrid.g4 { gap: 10px; } .sgrid.g4 .scard { grid-template-columns: minmax(0, 1fr); padding: 12px; } .sgrid.g4 .stack { display: none; } .sgrid.g4 .scard h3 { margin-top: 0; } }
+/* 컬렉션 4묶음 카드(12/21) */
+.gcard { --g: #e0a24a; position: relative; display: block; height: 196px; border-radius: var(--r-lg); overflow: hidden; isolation: isolate; color: #fff; background: #141417; box-shadow: 0 10px 30px rgb(0 0 0 / .18); transition: transform .25s ease, box-shadow .25s ease; }
+.gk-fest { --g: #d9b44a; } .gk-kr { --g: #ef5b61; } .gk-canon { --g: #7d93ff; }
+.gcard:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgb(0 0 0 / .28); }
+.gbg { position: absolute; inset: -30px; background-size: cover; background-position: center 30%; filter: blur(22px) saturate(1.3) brightness(.7); transform: scale(1.1); z-index: -2; }
+.gshade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgb(12 12 14 / .92) 0%, rgb(12 12 14 / .72) 45%, color-mix(in srgb, var(--g) 30%, transparent) 100%); }
+.gshade::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--g); }
+.gtx { position: absolute; left: 22px; top: 20px; bottom: 18px; width: 56%; display: flex; flex-direction: column; gap: 6px; }
+.gic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--g); background: color-mix(in srgb, var(--g) 18%, transparent); border: 1px solid color-mix(in srgb, var(--g) 45%, transparent); margin-bottom: 4px; }
+.gic svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.gnm { font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.gds { font-size: var(--fs-sm); color: rgb(255 255 255 / .72); line-height: 1.4; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gmt { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.gmt span { font-size: var(--fs-xs); font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / .12); color: rgb(255 255 255 / .9); font-variant-numeric: tabular-nums; }
+.gmt span:first-child { background: color-mix(in srgb, var(--g) 28%, transparent); color: #fff; }
+.gfan { position: absolute; right: 18px; top: 50%; width: 150px; height: 150px; transform: translateY(-50%); }
+.gp { position: absolute; top: 18px; right: 0; width: 82px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: #222; box-shadow: 0 8px 20px rgb(0 0 0 / .5); transform-origin: 50% 120%; transition: transform .3s ease; }
+.gp img, .gp .noimg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gp:nth-child(1) { right: 34px; z-index: 3; transform: rotate(0deg); }
+.gp:nth-child(2) { right: 0; z-index: 2; transform: rotate(9deg); }
+.gp:nth-child(3) { right: 68px; z-index: 1; transform: rotate(-9deg); }
+.gcard:hover .gp:nth-child(2) { transform: rotate(14deg) translateX(6px); }
+.gcard:hover .gp:nth-child(3) { transform: rotate(-14deg) translateX(-6px); }
+@media (max-width: 640px) {
+  .gcard { height: 150px; }
+  .gfan { display: none; }
+  .gtx { left: 14px; right: 12px; top: 14px; bottom: 12px; width: auto; gap: 4px; }
+  .gic { width: 30px; height: 30px; border-radius: 9px; margin-bottom: 2px; }
+  .gic svg { width: 17px; height: 17px; }
+  .gnm { font-size: 18px; }
+  .gds { -webkit-line-clamp: 1; font-size: var(--fs-xs); }
+  .gshade { background: linear-gradient(160deg, rgb(12 12 14 / .55) 0%, rgb(12 12 14 / .85) 70%), linear-gradient(0deg, color-mix(in srgb, var(--g) 25%, transparent), transparent); }
+  .gbg { filter: blur(6px) saturate(1.2) brightness(.75); }
+}
 .stack { position: relative; height: 128px; }
 .stack .pst { position: absolute; width: 72px; height: 108px; aspect-ratio: auto; border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .35); }
 .stack .pst:nth-child(1) { left: 0; top: 20px; z-index: 3; }
@@ -1342,12 +1376,25 @@ function buildColls() {
     S.cgroups.push(g); S.collById[g.id] = g;
   });
 }
+var GICON = {
+  critic: '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.2l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>',
+  fest: '<circle cx="12" cy="9" r="5"/><path d="M9 13.5 7.5 21 12 18.5 16.5 21 15 13.5"/>',
+  kr: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/>',
+  canon: '<path d="M6 3h12v18l-6-4-6 4z"/><path d="M12 7.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.5 2.2-.3z"/>'
+};
 function groupCard(g) {
-  var top = g.colls[0].films.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
-  return '<a class="scard" href="#/series/' + enc(g.id) + '" target="_self"><div class="stack">' +
-    top.map(function (m) { return '<div class="pst">' + posterImg(m.poster, m.title) + '</div>'; }).join('') + '</div>' +
-    '<div style="min-width:0"><h3>' + esc(g.name) + '</h3><div class="sub">' + esc(g.desc) + '</div>' +
-    '<div class="sub num" style="margin-top:10px">컬렉션 ' + g.colls.length + '개 · 영화 ' + g.films.length + '편</div></div></a>';
+  var k = g.id.slice(2), seen = groupCard.used || (groupCard.used = {}), top = [];
+  [0, 1, 2].forEach(function (i) {
+    var c = g.colls[i % g.colls.length];
+    collSort(c, /^crit:/.test(c.by) ? c.by : 'score').some(function (m) { if (m.poster && !seen[m.id]) { seen[m.id] = 1; top.push(m); return true; } });
+  });
+  var bg = top[0] && top[0].poster;
+  return '<a class="gcard gk-' + k + '" href="#/series/' + enc(g.id) + '" target="_self">' +
+    (bg ? '<span class="gbg" style="background-image:url(\'' + esc(bg) + '\')"></span>' : '') + '<span class="gshade"></span>' +
+    '<span class="gfan">' + top.map(function (m) { return '<span class="gp">' + posterImg(m.poster, m.title) + '</span>'; }).join('') + '</span>' +
+    '<span class="gtx"><span class="gic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' + (GICON[k] || '') + '</svg></span>' +
+    '<b class="gnm">' + esc(g.name) + '</b><span class="gds">' + esc(g.desc) + '</span>' +
+    '<span class="gmt"><span>컬렉션 ' + g.colls.length + '</span><span>' + g.films.length.toLocaleString() + '편</span></span></span></a>';
 }
 function seriesStats(s) {
   var im = s.films.filter(function (m) { return m.imdb; });
@@ -1383,7 +1430,7 @@ function viewSeriesList() {
     name: nm
   }[sort] || nm);
   app.innerHTML = '<h1 class="page-title">시리즈 · 컬렉션</h1>' +
-    '<section class="sec" style="margin-top:18px"><div class="sh"><h2>컬렉션 <span class="sub">평론가·영화제·시상식·명작 리스트로 모은 묶음</span></h2></div><div class="sgrid g4">' + S.cgroups.map(groupCard).join('') + '</div></section>' +
+    '<section class="sec" style="margin-top:18px"><div class="sh"><h2>컬렉션 <span class="sub">평론가·영화제·시상식·명작 리스트로 모은 묶음</span></h2></div><div class="sgrid g4">' + (groupCard.used = {}, S.cgroups.map(groupCard).join('')) + '</div></section>' +
     '<section class="sec"><div class="sh"><h2>시리즈 <span class="sub num">2편 이상 · ' + L.length + '개</span></h2></div>' +
     '<div class="toolbar" style="margin-top:0"><span class="sp"></span><label class="sr" for="serSort">정렬</label><select id="serSort" class="sel" onchange="viewSeriesList.sort=this.value;route.keepScroll=true;route()">' +
     SER_SORT.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sort ? ' selected' : '') + '>' + o[1] + ' 순</option>'; }).join('') + '</select></div>' +
