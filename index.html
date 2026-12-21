@@ -348,6 +348,9 @@ a.ott:hover { background: var(--surface-3); }
 .hero-dots .hn { width: 30px; height: 30px; display: grid; place-items: center; background: transparent; color: var(--muted); font-size: 18px; }
 .hero-dots .hn:hover { color: var(--ink); }
 #heroBox .hero { animation: hfade .35s ease; }
+#app.prep { visibility: hidden; }
+#app.reveal { animation: appin .3s ease; }
+@keyframes appin { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hfade { from { opacity: .4; } to { opacity: 1; } }
 /* 장르·나라 타일 */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
@@ -561,7 +564,32 @@ function loaded(d) {
   if (!S.me.admin) S.synced = '';
   indexData(); buildModel();
   app.dataset.loaded = '1';
+  if (location.hash.replace(/^#\/?/, '')) route(); else firstHome();
+}
+/* 첫 화면은 한 번에: 뒤에서 다 그려 두고, 장면 사진과 화면에 보이는 포스터가 다 오면(최대 3.5초) 한꺼번에 보여 줌(12/21) */
+function firstHome() {
+  var sk = document.createElement('div'), r = app.getBoundingClientRect();
+  sk.id = 'sk0'; sk.className = 'wrap'; sk.innerHTML = app.innerHTML;
+  sk.style.cssText = 'position:absolute;left:0;right:0;z-index:5;top:' + (r.top + window.scrollY) + 'px';
+  document.body.appendChild(sk);
+  app.classList.add('prep');
   route();
+  var fin = false, wait = 1;
+  function end() {
+    if (fin) return; fin = true;
+    sk.remove(); app.classList.remove('prep'); app.classList.add('reveal');
+    fixRails();
+    (S.heroL || []).forEach(function (x) { loadBackdrop(x); }); // 나머지 추천 장면 사진도 미리 받아 두면 넘길 때 바로 뜸
+  }
+  function one() { if (--wait <= 0) end(); }
+  setTimeout(end, 3500);
+  [].forEach.call(app.querySelectorAll('img'), function (im) {
+    var b = im.getBoundingClientRect();
+    if (im.complete || b.top > window.innerHeight || b.bottom < 0 || b.left > window.innerWidth || b.right < 0) return;
+    wait++; im.addEventListener('load', one); im.addEventListener('error', one);
+  });
+  if (S.heroL && S.heroL.length) { wait++; loadBackdrop(S.heroL[((S.heroI % S.heroL.length) + S.heroL.length) % S.heroL.length], one); }
+  one();
 }
 function indexData() {
   var ys = {};
@@ -826,9 +854,9 @@ function similar(m, n, unseenOnly) {
 }
 
 /* 넓은 장면 사진: 필요할 때 한 편씩 JustWatch에서(서버 6시간 캐시) */
-S.bd = {};
-function loadBackdrop(m) {
-  if (!m || !window.google || !google.script) return;
+S.bd = {}; S.bdQ = {};
+function loadBackdrop(m, cb) {
+  if (!m || !window.google || !google.script) return cb && cb();
   var apply = function (u) {
     if (!u) return;
     [].forEach.call(document.querySelectorAll('[data-bd="' + m.id + '"]'), function (el) {
@@ -836,10 +864,17 @@ function loadBackdrop(m) {
       var h = el.closest('.hero'); if (h) h.classList.add('has-bd');
     });
   };
-  if (S.bd[m.id] !== undefined) { if (S.bd[m.id]) apply(S.bd[m.id]); return; }
+  if (S.bd[m.id] !== undefined && S.bd[m.id] !== null) { if (S.bd[m.id]) apply(S.bd[m.id]); return cb && cb(); }
+  (S.bdQ[m.id] || (S.bdQ[m.id] = [])).push(function () { apply(S.bd[m.id]); if (cb) cb(); });
+  if (S.bd[m.id] === null) return; // 이미 받는 중
   S.bd[m.id] = null;
-  google.script.run.withSuccessHandler(function (u) { S.bd[m.id] = u || ''; apply(u); })
-    .withFailureHandler(function () { S.bd[m.id] = ''; }).getBackdrop(UKEY || '', m.imdb_id || '', m.title || '', m.original || '', m.year || 0);
+  var done = function (u) { // 사진을 다 받은 뒤에 붙여서 반쯤 그려지며 뜨지 않게(12/21)
+    var run = function () { S.bd[m.id] = u || ''; var q = S.bdQ[m.id] || []; S.bdQ[m.id] = []; q.forEach(function (f) { f(); }); };
+    if (!u) return run();
+    var im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = im.onerror = run; im.src = u;
+  };
+  google.script.run.withSuccessHandler(done)
+    .withFailureHandler(function () { done(''); }).getBackdrop(UKEY || '', m.imdb_id || '', m.title || '', m.original || '', m.year || 0);
 }
 function rateWidget(kind, id, v) {
   var h = '<div class="rate" data-kind="' + kind + '" data-id="' + esc(id) + '" data-v="' + (v || 0) + '" role="group" aria-label="내 별점">';
@@ -1017,7 +1052,7 @@ function heroPicks() {
   for (var i = 0; i < Math.min(6, c.length); i++) o.push(c[(day * 6 + i) % c.length]); // 날마다 6편씩 바뀜
   return o;
 }
-/* 첫 화면 히어로: 6편을 넘겨 보기(디즈니+·티빙 방식) · 9초마다 자동, 마우스·포커스가 있으면 멈춤 */
+/* 첫 화면 히어로: 6편을 ‹ › 와 점으로 직접 넘겨 보기 · 자동 넘김은 없앰(12/21 "보고 있는데 넘어가면 안 되지") */
 S.heroI = 0;
 function heroBoxHtml() {
   var L = S.heroL, i = ((S.heroI % L.length) + L.length) % L.length, m = L[i];
@@ -1032,15 +1067,7 @@ function heroShow(i) {
   S.heroI = i; box.innerHTML = heroBoxHtml();
   loadBackdrop(S.heroL[((i % S.heroL.length) + S.heroL.length) % S.heroL.length]);
 }
-function heroAuto(on) {
-  clearInterval(heroAuto.t);
-  if (!on || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  heroAuto.t = setInterval(function () {
-    var box = document.getElementById('heroBox');
-    if (!box || document.hidden || box.matches(':hover') || box.contains(document.activeElement)) return;
-    heroShow(S.heroI + 1);
-  }, 9000);
-}
+function heroAuto() { clearInterval(heroAuto.t); }
 function heroHtml(m, kick) {
   var u = mine(m), p = predict(m);
   return '<div class="bd-m" data-bd="' + esc(m.id) + '"></div><section class="hero">' + (m.poster ? '<div class="bgimg" style="background-image:url(\'' + esc(m.poster) + '\')"></div>' : '') +
