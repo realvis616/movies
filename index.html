@@ -274,6 +274,9 @@ a.ott:hover { background: var(--surface-3); }
 .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .scard { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .scard:hover { border-color: var(--muted); }
+.sgrid.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1240px) { .sgrid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .sgrid.g4 { gap: 10px; } .sgrid.g4 .scard { grid-template-columns: minmax(0, 1fr); padding: 12px; } .sgrid.g4 .stack { display: none; } .sgrid.g4 .scard h3 { margin-top: 0; } }
 .stack { position: relative; height: 128px; }
 .stack .pst { position: absolute; width: 72px; height: 108px; aspect-ratio: auto; border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / .35); }
 .stack .pst:nth-child(1) { left: 0; top: 20px; z-index: 3; }
@@ -349,6 +352,7 @@ a.ott:hover { background: var(--surface-3); }
 .hero-dots .hn:hover { color: var(--ink); }
 #heroBox .hero { animation: hfade .35s ease; }
 #app.prep { visibility: hidden; }
+  .card .cx .crit { color: var(--accent, #e0b04f); font-weight: 600; }
 #app.reveal { animation: appin .3s ease; }
 @keyframes appin { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hfade { from { opacity: .4; } to { opacity: 1; } }
@@ -1287,36 +1291,63 @@ function viewBrowse(kind, val) {
 }
 
 /* ═════════ 화면: 시리즈 ═════════ */
-/* 컬렉션: 상·평론가·명작 리스트로 모은 묶음(시리즈 화면 위쪽, 12/21) */
+/* 컬렉션: 상·평론가·명작 리스트로 모은 묶음 · 4개 묶음(평론가·국제 영화제·국내 시상식·명작) 안에 세부 컬렉션(12/21) */
 function hasWin(t) { return function (m) { return (m.wins || []).indexOf(t) >= 0; }; }
-function ldj(m) { var c = m.critics && (m.critics.list || []).filter(function (x) { return x.name === '이동진'; })[0]; return c && c.stars || 0; }
+function critStars(m, n) { var c = m.critics && (m.critics.list || []).filter(function (x) { return x.name === n; })[0]; return c && c.stars || 0; }
+function ldj(m) { return critStars(m, '이동진'); }
 function inCanon(re) { return function (m) { return (m.canon || []).some(function (c) { return re.test(c); }); }; }
-var COLLS = [
-  ['ldj5', '이동진 ★5', '이동진 평론가가 별 다섯 개를 준 영화', function (m) { return ldj(m) >= 5; }, 'ldj'],
-  ['ldj4', '이동진 ★4 이상', '이동진 평론가 별점 4개 이상', function (m) { return ldj(m) >= 4; }, 'ldj'],
-  ['ldj3', '이동진 ★3 이상', '이동진 평론가 별점 3개 이상', function (m) { return ldj(m) >= 3; }, 'ldj'],
-  ['palme', '칸 황금종려상', '칸 영화제 최고상', hasWin('칸 황금종려상 수상')],
-  ['cannes', '칸 수상작', '칸 영화제 본상(황금종려·심사위원대상·감독·각본·연기 등)', function (m) { return (m.wins || []).some(function (w) { return /^칸 /.test(w); }); }],
-  ['venice', '베니스 황금사자상', '베니스 영화제 최고상', hasWin('베니스 황금사자상 수상')],
-  ['berlin', '베를린 황금곰상', '베를린 영화제 최고상', hasWin('베를린 황금곰상 수상')],
-  ['oscar', '아카데미 작품상', '아카데미 작품상 수상작', hasWin('아카데미 작품상 수상')],
-  ['oscarintl', '아카데미 국제장편영화상', '외국어 영화 부문 수상작', hasWin('아카데미 국제장편영화상 수상')],
-  ['blue', '청룡영화상 최우수작품상', '청룡영화상 작품상', hasWin('청룡영화상 최우수작품상 수상')],
-  ['baek', '백상예술대상 작품상', '백상예술대상 영화 작품상', hasWin('백상예술대상 작품상 수상')],
-  ['daejong', '대종상 최우수작품상', '대종상 작품상', hasWin('대종상 최우수작품상 수상')],
-  ['ss', 'Sight & Sound 2022', '세계 평론가 투표 250선에 든 영화', inCanon(/^Sight & Sound/)],
-  ['afi', 'AFI 100', '미국영화연구소 100대 영화(1998·2007)', inCanon(/^AFI 100/)],
-  ['nfr', '미국 국립영화등기부', '미국 의회도서관이 보존하는 영화', inCanon(/국립영화등기부/)],
-  ['cahiers', '카이에 뒤 시네마 연간 톱10', '프랑스 영화지 카이에 뒤 시네마 연말 결산', inCanon(/카이에 뒤 시네마/)]
+function byCrit(n) { return function (m) { return critStars(m, n) > 0; }; }
+var CGROUPS = [
+  ['critic', '평론가', '평론가 별점으로 모은 영화'],
+  ['fest', '국제 영화제', '칸·베니스·베를린·아카데미'],
+  ['kr', '국내 시상식', '청룡·백상·대종상'],
+  ['canon', '명작', '세계 평론가·영화 기관이 꼽은 명작 리스트']
 ];
+var COLLS = [
+  ['ldj', '이동진', '이동진 평론가가 별점을 준 영화', byCrit('이동진'), 'crit:이동진', 'critic'],
+  ['pps', '박평식', '씨네21 박평식 평론가가 별점을 준 영화', byCrit('박평식'), 'crit:박평식', 'critic'],
+  ['lyc', '이용철', '씨네21 이용철 평론가가 별점을 준 영화', byCrit('이용철'), 'crit:이용철', 'critic'],
+  ['khr', '김혜리', '씨네21 김혜리 기자가 별점을 준 영화', byCrit('김혜리'), 'crit:김혜리', 'critic'],
+  ['hjm', '황진미', '씨네21 황진미 평론가가 별점을 준 영화', byCrit('황진미'), 'crit:황진미', 'critic'],
+  ['palme', '칸 황금종려상', '칸 영화제 최고상', hasWin('칸 황금종려상 수상'), 0, 'fest'],
+  ['cannes', '칸 수상작', '칸 영화제 본상(황금종려·심사위원대상·감독·각본·연기 등)', function (m) { return (m.wins || []).some(function (w) { return /^칸 /.test(w); }); }, 0, 'fest'],
+  ['venice', '베니스 황금사자상', '베니스 영화제 최고상', hasWin('베니스 황금사자상 수상'), 0, 'fest'],
+  ['berlin', '베를린 황금곰상', '베를린 영화제 최고상', hasWin('베를린 황금곰상 수상'), 0, 'fest'],
+  ['oscar', '아카데미 작품상', '아카데미 작품상 수상작', hasWin('아카데미 작품상 수상'), 0, 'fest'],
+  ['oscarintl', '아카데미 국제장편영화상', '외국어 영화 부문 수상작', hasWin('아카데미 국제장편영화상 수상'), 0, 'fest'],
+  ['blue', '청룡영화상 최우수작품상', '청룡영화상 작품상', hasWin('청룡영화상 최우수작품상 수상'), 0, 'kr'],
+  ['baek', '백상예술대상 작품상', '백상예술대상 영화 작품상', hasWin('백상예술대상 작품상 수상'), 0, 'kr'],
+  ['daejong', '대종상 최우수작품상', '대종상 작품상', hasWin('대종상 최우수작품상 수상'), 0, 'kr'],
+  ['ss', 'Sight & Sound 2022', '세계 평론가 투표 250선에 든 영화', inCanon(/^Sight & Sound/), 0, 'canon'],
+  ['afi', 'AFI 100', '미국영화연구소 100대 영화(1998·2007)', inCanon(/^AFI 100/), 0, 'canon'],
+  ['nfr', '미국 국립영화등기부', '미국 의회도서관이 보존하는 영화', inCanon(/국립영화등기부/), 0, 'canon'],
+  ['cahiers', '카이에 뒤 시네마 연간 톱10', '프랑스 영화지 카이에 뒤 시네마 연말 결산', inCanon(/카이에 뒤 시네마/), 0, 'canon']
+];
+/* 옛 주소(#/series/c-ldj5 등)는 이동진 하나로 */
+var COLL_OLD = { 'c-ldj5': ['c-ldj', '5'], 'c-ldj4': ['c-ldj', '4'], 'c-ldj3': ['c-ldj', '3'] };
 function buildColls() {
-  S.colls = []; S.collById = {};
+  S.colls = []; S.collById = {}; S.cgroups = [];
   COLLS.forEach(function (c) {
     var f = S.movies.filter(c[3]);
     if (f.length < 3) return;
-    var g = { id: 'c-' + c[0], name: c[1], desc: c[2], films: f, coll: true, by: c[4] || 'year' };
+    var g = { id: 'c-' + c[0], name: c[1], desc: c[2], films: f, coll: true, by: c[4] || 'year', grp: c[5] };
     S.colls.push(g); S.collById[g.id] = g;
   });
+  CGROUPS.forEach(function (gr) {
+    var cs = S.colls.filter(function (c) { return c.grp === gr[0]; });
+    if (!cs.length) return;
+    var seen = {}, films = [];
+    cs.forEach(function (c) { c.films.forEach(function (m) { if (!seen[m.id]) { seen[m.id] = 1; films.push(m); } }); });
+    var g = { id: 'g-' + gr[0], name: gr[1], desc: gr[2], colls: cs, films: films, group: true };
+    S.cgroups.push(g); S.collById[g.id] = g;
+  });
+}
+function groupCard(g) {
+  var top = g.colls[0].films.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 3);
+  return '<a class="scard" href="#/series/' + enc(g.id) + '" target="_self"><div class="stack">' +
+    top.map(function (m) { return '<div class="pst">' + posterImg(m.poster, m.title) + '</div>'; }).join('') + '</div>' +
+    '<div style="min-width:0"><h3>' + esc(g.name) + '</h3><div class="sub">' + esc(g.desc) + '</div>' +
+    '<div class="sub num" style="margin-top:10px">컬렉션 ' + g.colls.length + '개 · 영화 ' + g.films.length + '편</div></div></a>';
 }
 function seriesStats(s) {
   var im = s.films.filter(function (m) { return m.imdb; });
@@ -1328,7 +1359,7 @@ function seriesStats(s) {
 }
 function yrs(s) { var a = s.films.map(function (m) { return m.year; }), lo = Math.min.apply(null, a), hi = Math.max.apply(null, a); return lo + (hi > lo ? '–' + hi : ''); }
 function seriesCard(s) {
-  var st = seriesStats(s), top = s.coll ? collSort(s, 'score').slice(0, 3) : s.films.slice(0, 3);
+  var st = seriesStats(s), top = s.coll ? collSort(s, /^crit:/.test(s.by) ? s.by : 'score').slice(0, 3) : s.films.slice(0, 3);
   return '<a class="scard" href="#/series/' + enc(s.id) + '" target="_self"><div class="stack">' +
     top.map(function (m) { return '<div class="pst">' + posterImg(m.poster, m.title) + '</div>'; }).join('') + '</div>' +
     '<div style="min-width:0"><h3>' + esc(s.name) + '</h3><div class="sub num">' + s.films.length + '편 · ' + yrs(s) + '</div>' +
@@ -1352,7 +1383,7 @@ function viewSeriesList() {
     name: nm
   }[sort] || nm);
   app.innerHTML = '<h1 class="page-title">시리즈 · 컬렉션</h1>' +
-    '<section class="sec" style="margin-top:18px"><div class="sh"><h2>컬렉션 <span class="sub">상·평론가·명작 리스트로 모은 묶음</span></h2></div><div class="sgrid">' + S.colls.map(seriesCard).join('') + '</div></section>' +
+    '<section class="sec" style="margin-top:18px"><div class="sh"><h2>컬렉션 <span class="sub">평론가·영화제·시상식·명작 리스트로 모은 묶음</span></h2></div><div class="sgrid g4">' + S.cgroups.map(groupCard).join('') + '</div></section>' +
     '<section class="sec"><div class="sh"><h2>시리즈 <span class="sub num">2편 이상 · ' + L.length + '개</span></h2></div>' +
     '<div class="toolbar" style="margin-top:0"><span class="sp"></span><label class="sr" for="serSort">정렬</label><select id="serSort" class="sel" onchange="viewSeriesList.sort=this.value;route.keepScroll=true;route()">' +
     SER_SORT.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sort ? ' selected' : '') + '>' + o[1] + ' 순</option>'; }).join('') + '</select></div>' +
@@ -1360,26 +1391,39 @@ function viewSeriesList() {
 }
 function collSort(s, by) {
   var L = s.films.slice();
-  if (by === 'ldj') return L.sort(function (a, b) { return ldj(b) - ldj(a) || a.rank - b.rank; });
+  if (/^crit:/.test(by)) { var n = by.slice(5); return L.sort(function (a, b) { return critStars(b, n) - critStars(a, n) || a.rank - b.rank; }); }
   if (by === 'score') return L.sort(function (a, b) { return b.score - a.score; });
   return sortList(L, by);
 }
 function viewSeries(id) {
   setNav('series');
   id = S.seriesAlias && S.seriesAlias[id] || id;
+  if (COLL_OLD[id]) { viewSeries.sortFor = COLL_OLD[id][0]; viewSeries.star = COLL_OLD[id][1]; viewSeries.only = ''; viewSeries.sort = ''; id = COLL_OLD[id][0]; history.replaceState(null, '', '#/series/' + id); }
   var s = S.series[id] || S.collById[id];
   if (!s) { app.innerHTML = backBtn() + '<div class="empty"><b>시리즈를 찾지 못했어요</b></div>'; return; }
   var st = seriesStats(s);
+  if (s.group) {
+    app.innerHTML = backBtn() + '<h1 class="page-title">' + esc(s.name) + '</h1><p class="sub num">' + esc(s.desc) + ' · 컬렉션 ' + s.colls.length + '개</p>' +
+      '<div class="sgrid" style="margin-top:18px">' + s.colls.map(seriesCard).join('') + '</div>';
+    return;
+  }
   if (s.coll) {
-    var sort = viewSeries.sort && viewSeries.sortFor === id ? viewSeries.sort : s.by, only = viewSeries.sortFor === id ? viewSeries.only || '' : '';
-    var opts = (s.by === 'ldj' ? [['ldj', '이동진 별점']] : []).concat([['year', '최신'], ['score', '종합 점수'], ['pred', '예상 별점'], ['naver', '네이버 네티즌'], ['imdb', 'IMDb 평점']]);
-    var L = collSort({ films: applyFilter(s.films, { only: only }) }, sort);
+    var mineFor = viewSeries.sortFor === id;
+    var sort = viewSeries.sort && mineFor ? viewSeries.sort : s.by, only = mineFor ? viewSeries.only || '' : '', star = mineFor ? viewSeries.star || '' : '';
+    var cn = /^crit:/.test(s.by) ? s.by.slice(5) : '';
+    var opts = (cn ? [[s.by, cn + ' 별점']] : []).concat([['year', '최신'], ['score', '종합 점수'], ['pred', '예상 별점'], ['naver', '네이버 네티즌'], ['imdb', 'IMDb 평점']]);
+    var F = applyFilter(s.films, { only: only });
+    if (cn && star) F = F.filter(function (m) { return critStars(m, cn) >= +star; });
+    var L = collSort({ films: F }, sort);
+    var go = function (k, v) { return 'viewSeries.sortFor=\'' + esc(id) + '\';viewSeries.sort=\'' + sort + '\';viewSeries.only=\'' + only + '\';viewSeries.star=\'' + star + '\';viewSeries.' + k + '=\'' + v + '\';route.keepScroll=true;route()'; };
     app.innerHTML = backBtn() + '<h1 class="page-title">' + esc(s.name) + '</h1><p class="sub num">' + esc(s.desc) + ' · ' + s.films.length + '편 · 본 영화 ' + st.seen + '편' + (st.my ? ' · 내 평균 ★' + r1(st.my) : '') + '</p>' +
-      '<div class="toolbar">' + '<div class="seg" role="group" aria-label="걸러 보기">' + [['', '전체'], ['unseen', '안 본 것'], ['seen', '본 것']].map(function (o) {
-        return '<button type="button" aria-pressed="' + (o[0] === only) + '" onclick="viewSeries.sortFor=\'' + esc(id) + '\';viewSeries.sort=\'' + sort + '\';viewSeries.only=\'' + o[0] + '\';route.keepScroll=true;route()">' + o[1] + '</button>'; }).join('') + '</div>' +
-      '<span class="sp"></span><label class="sr" for="colSort">정렬</label><select id="colSort" class="sel" onchange="viewSeries.sortFor=\'' + esc(id) + '\';viewSeries.only=\'' + only + '\';viewSeries.sort=this.value;route.keepScroll=true;route()">' +
+      '<div class="toolbar">' + (cn ? '<div class="seg" role="group" aria-label="별점으로 걸러 보기">' + [['', '전체'], ['5', '★5'], ['4', '★4 이상'], ['3', '★3 이상']].map(function (o) {
+        return '<button type="button" aria-pressed="' + (o[0] === star) + '" onclick="' + go('star', o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' : '') +
+      '<div class="seg" role="group" aria-label="본 영화로 걸러 보기">' + [['', '전체'], ['unseen', '안 본 것'], ['seen', '본 것']].map(function (o) {
+        return '<button type="button" aria-pressed="' + (o[0] === only) + '" onclick="' + go('only', o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+      '<span class="sp"></span><label class="sr" for="colSort">정렬</label><select id="colSort" class="sel" onchange="viewSeries.sortFor=\'' + esc(id) + '\';viewSeries.only=\'' + only + '\';viewSeries.star=\'' + star + '\';viewSeries.sort=this.value;route.keepScroll=true;route()">' +
       opts.filter(function (o) { return o[0] !== 'pred' || hasPred(); }).map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sort ? ' selected' : '') + '>' + o[1] + ' 순</option>'; }).join('') + '</select></div>' +
-      (L.length ? '<div class="grid">' + L.map(function (m) { return card(m); }).join('') + '</div>' : '<div class="empty"><b>조건에 맞는 영화가 없어요</b></div>');
+      (L.length ? '<div class="grid">' + L.map(function (m) { var h = card(m); return cn ? h.replace('<div class="cx">', '<div class="cx"><span class="crit">' + esc(cn) + ' ★' + critStars(m, cn) + '</span>') : h; }).join('') + '</div>' : '<div class="empty"><b>조건에 맞는 영화가 없어요</b></div>');
     return;
   }
   var h = backBtn() + '<h1 class="page-title">' + esc(s.name) + '</h1><p class="sub num">추천 DB ' + s.films.length + '편 · 본 영화 ' + st.seen + '편</p>' +
